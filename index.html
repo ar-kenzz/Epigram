@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Still Being Written</title>
+  <style>
+    body {
+      background-color: black;
+      color: white;
+      font-family: "Garamond", serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      text-align: center;
+      user-select: none;
+    }
+
+    #container {
+      font-size: 95px;
+      margin-bottom: 30px;
+      white-space: nowrap;
+      position: relative;
+      display: inline-block;
+    }
+
+    #mainText {
+      display: inline;
+    }
+
+    .letter {
+      opacity: 0;
+      display: inline-block;
+      animation: fadeIn 0.05s forwards;
+    }
+
+    .space {
+      width: 0.32em;
+      display: inline-block;
+    }
+
+    @keyframes fadeIn {
+      to {
+        opacity: 1;
+      }
+    }
+
+    #cursor {
+      display: none;
+      width: 2px;
+      height: 1em;
+      background-color: white;
+      vertical-align: bottom;
+      margin-left: 2px;
+    }
+
+    .blink {
+      animation: blink 1s steps(2, start) infinite;
+    }
+
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      50.01%, 100% { opacity: 0; }
+    }
+
+    .sub-text {
+      font-size: 25px;
+      opacity: 0;
+      transition: opacity 1s ease;
+      margin-top: 20px;
+    }
+
+    .sub-text.visible {
+      opacity: 1;
+    }
+
+    #startMessage {
+      font-size: 28px;
+      font-family: "Garamond", serif;
+      border: 2px solid white;
+      padding: 18px 40px;
+      color: white;
+      cursor: pointer;
+      border-radius: 5px;
+      margin-bottom: 50px;
+      user-select: none;
+      display: inline-block;
+      transition: background-color 0.3s, color 0.3s;
+    }
+
+    #startMessage:hover {
+      background-color: white;
+      color: black;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="startMessage" tabindex="0">Press Enter to Start</div>
+
+  <div id="container">
+    <span id="mainText"></span><span id="cursor"></span>
+  </div>
+
+  <div class="sub-text" id="subText">Created by Arfin Maulana, 30 August 2025.</div>
+
+  <!-- Audio clips -->
+  <audio id="typeSound" src="https://motionape-website.s3.us-east-1.amazonaws.com/Freebies/SoundFX/Sounds/Keyboard/Keyboard-05.mp3" preload="auto"></audio>
+  <audio id="spaceSound" src="https://motionape-website.s3.us-east-1.amazonaws.com/Freebies/SoundFX/Sounds/Keyboard/Keyboard-03.mp3" preload="auto"></audio>
+  <audio id="dotSound" src="https://motionape-website.s3.us-east-1.amazonaws.com/Freebies/SoundFX/Sounds/Keyboard/Keyboard-07.mp3" preload="auto"></audio>
+
+  <script>
+    const text = "Still being written.";
+    const mainText = document.getElementById("mainText");
+    const cursor = document.getElementById("cursor");
+    const subText = document.getElementById("subText");
+    const startMessage = document.getElementById("startMessage");
+    const typeSound = document.getElementById("typeSound");
+    const spaceSound = document.getElementById("spaceSound");
+    const dotSound = document.getElementById("dotSound");
+
+    const normalDelay = 65;
+    const spaceDelay = 120;
+    const dotDelay = 300; // Tambah sedikit waktu agar tidak terdengar double
+    const dotPreSoundDelay = 50;
+
+    function playAudio(audio) {
+      return new Promise(resolve => {
+        audio.pause();
+        audio.currentTime = 0;
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+          playPromise.then(() => {
+            audio.onended = () => resolve();
+            setTimeout(resolve, 300); // fallback
+          }).catch(() => resolve());
+        } else {
+          resolve();
+        }
+      });
+    }
+
+    function delay(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function typeWriter() {
+      for (let i = 0; i < text.length; i++) {
+        const char = text.charAt(i);
+        const span = document.createElement("span");
+        span.textContent = char;
+        span.classList.add("letter");
+
+        if (char === " ") {
+          span.classList.add("space");
+          mainText.appendChild(span);
+          await playAudio(spaceSound);
+          await delay(spaceDelay);
+        } else if (char === ".") {
+          await delay(dotPreSoundDelay);
+          await playAudio(dotSound); // Tunggu suara selesai
+          mainText.appendChild(span); // Munculkan titik setelah suara
+          await delay(dotDelay);
+        } else {
+          mainText.appendChild(span);
+          await playAudio(typeSound);
+          await delay(normalDelay);
+        }
+      }
+
+      cursor.classList.add("blink");
+
+      // Tambahkan jeda sebelum menampilkan subteks
+      await delay(500);
+      subText.classList.add("visible");
+    }
+
+    async function startTyping() {
+      // Unlock audio
+      for (const audio of [typeSound, spaceSound, dotSound]) {
+        try {
+          await audio.play();
+          audio.pause();
+          audio.currentTime = 0;
+        } catch (e) {
+          console.warn("Audio unlock failed:", e);
+        }
+      }
+
+      startMessage.style.display = "none";
+      mainText.innerHTML = "";
+      subText.classList.remove("visible");
+      cursor.classList.remove("blink");
+      cursor.style.display = "inline-block";
+
+      setTimeout(typeWriter, 300);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && startMessage.style.display !== "none") {
+        startTyping();
+      }
+    });
+
+    startMessage.addEventListener("click", startTyping);
+  </script>
+
+</body>
+</html>
